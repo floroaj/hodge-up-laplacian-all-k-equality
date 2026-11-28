@@ -1,5 +1,7 @@
 # Equality for clique-complex up-Laplacians in every dimension
 
+Archived release v1.0.0: [DOI 10.5281/zenodo.24627004](https://doi.org/10.5281/zenodo.24627004).
+
 For a finite graph and k ≥ 1, equality at a positive largest up-Laplacian eigenvalue m holds exactly when an m-vertex induced subgraph is a join of at least k+2 nonempty graphs. The paper also gives a support-local form of the characterization. See the [companion paper for k = 1](https://github.com/floroaj/hodge-up-laplacian-equality).
 
 **Florian Mayer (2026)** · [Paper PDF](paper/hodge_allk_equality.pdf) · [LaTeX source](paper/hodge_allk_equality.tex)
