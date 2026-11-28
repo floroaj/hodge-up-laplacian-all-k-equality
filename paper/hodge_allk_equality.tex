@@ -1,0 +1,877 @@
+% Equality in the dimensional monotonicity of up-Laplacian spectral radii of clique complexes.
+% Author: Florian Mayer. Version of 28 November 2026.
+\documentclass[11pt,a4paper]{amsart}
+
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+\fi
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+\usepackage[margin=2.6cm]{geometry}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Cl}{\operatorname{Cl}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\pos}{\operatorname{pos}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\lmax}{\lambda_{\max}}
+\newcommand{\bL}{\overline{L}}
+\newcommand{\hC}{\widehat{C}}
+\newcommand{\cX}{\mathcal{X}}
+\newcommand{\cT}{\mathcal{T}}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\abs}[1]{\lvert #1\rvert}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\cc}[1]{c\bigl(\overline{#1}\bigr)}
+
+\title[Equality in dimensional monotonicity for clique complexes]{Equality in the dimensional monotonicity of\\ up-Laplacian spectral radii of clique complexes}
+
+\author{Florian Mayer}
+\hypersetup{pdfauthor={Florian Mayer}}
+\date{28 November 2026}
+
+\subjclass[2020]{Primary 05C50; Secondary 05E45, 15A18, 55U10}
+\keywords{Combinatorial Laplacian, up-Laplacian, Hodge Laplacian, clique complex, flag complex, largest eigenvalue, join, dimensional monotonicity}
+
+\begin{document}
+
+\begin{abstract}
+For a finite simple graph $G$ let $\lambda_j(G)$ denote the largest eigenvalue of the $j$-th up-Laplacian of the clique complex of $G$. Thus $\lambda_0(G)=\mu_1(G)$ is the largest Laplacian eigenvalue, and with the augmented convention $\lambda_{-1}(G)$ is the number of vertices. The inequality $\lambda_k(G)\le\lambda_{k-1}(G)$ was conjectured by Chen, O and Wang and proved for all finite simplicial complexes by Bartmann and Keller. It leaves open when equality holds.
+
+We show that for every $k\ge1$ one has $\lambda_k(G)=\lambda_{k-1}(G)>0$ if and only if $G$ has a set of exactly $m:=\lambda_{k-1}(G)$ vertices that induces a join of at least $k+2$ graphs. Sufficiency is essentially known; the content is necessity. We also prove a support form: every face in the support of every top eigenvector of the $k$-th up-Laplacian lies in such a join, which is determined by the face alone. Consequently, equality forces $\lambda_{k-1}(G)$ to be an integer. For $k=1$ it follows that $\lambda_1(G)<\mu_1(G)$ whenever $G$ and its complement are both connected and $G$ has at least two vertices.
+
+The new ingredient is a restriction lemma. Restricting a top eigenvector to the faces that a fixed vertex ``sees'' (those of which it misses at most one vertex) yields again a top eigenvector. All proofs are self-contained. Every step was also checked by exact rational arithmetic on more than seventeen thousand equality graphs, and the main theorem, the support form and the lemmas on which they rest have been formalized and machine-checked in Lean~4 with Mathlib.
+\end{abstract}
+
+\maketitle
+
+\noindent Companion code: \url{https://github.com/floroaj/hodge-up-laplacian-all-k-equality}.\par\medskip
+
+
+\section{Introduction}\label{sec:intro}
+
+\subsection{Background}
+Let $G$ be a finite simple graph with vertex set $V$, $\abs V=n$, and let $\Cl G$ be its clique complex. For $j\ge0$ let $L_j(G)$ be the $j$-th up-Laplacian $\partial_{j+1}\partial_{j+1}^{\top}$ of $\Cl G$, acting on real $j$-chains, and put
+\[
+\lambda_j(G):=\lmax\bigl(L_j(G)\bigr).
+\]
+Thus $\lambda_0(G)=\mu_1(G)$ is the largest eigenvalue of the graph Laplacian. With the augmented convention $C_{-1}=\R$, $\partial_0=\one^{\top}$, one also has $\lambda_{-1}(G)=n$. Precise conventions are fixed in Section~\ref{sec:prelim}.
+
+\emph{Prior work.}
+\begin{itemize}[leftmargin=1.6em]
+\item Combinatorial Laplacians of simplicial complexes go back to Eckmann~\cite{E1944}; see Horak and Jost~\cite{HJ2013} for a systematic study of their spectra.
+\item On a complex with $n$ vertices all eigenvalues of these Laplacians are at most $n$; see Duval and Reiner~\cite{DR2002}, who also prove that shifted complexes are Laplacian integral. Zhang and Fan~\cite{ZF2026} give further upper bounds for the largest eigenvalue.
+\item For graphs, the Laplacian on edges (the Helmholtzian) arises as a graph discretization of the vector Laplacian~\cite{LLW2026}. Its spectrum is studied in~\cite{LSSWW2026a,LSSWW2026b}. Lu, Shi, Stani\'c, Wang and Wang~\cite[Problem~5.5]{LSSWW2026a} asked whether its largest eigenvalue always equals $\mu_1(G)$.
+\item Chen, O and Wang~\cite{COW2026} conjectured, for every finite simplicial complex, that the largest eigenvalue of the up-Laplacian does not increase with the dimension. They proved special cases and a weaker general bound~\cite[Theorem~4.2]{COW2026}.
+\item Bartmann and Keller~\cite{BK2026} proved the conjecture for all finite simplicial complexes; this also settles~\cite[Problem~5.5]{LSSWW2026a}.
+\end{itemize}
+For clique complexes this monotonicity reads
+\begin{equation}\label{eq:mono}
+\lambda_k(G)\le\lambda_{k-1}(G)\le\dots\le\lambda_0(G)=\mu_1(G)\le\lambda_{-1}(G)=n\qquad(k\ge1).
+\end{equation}
+
+When does equality hold in~\eqref{eq:mono}? Chen, O and Wang observe that the ceiling $\lmax(L_1^{\mathrm{up}})=n$ is attained only when $G$ is a join, and that ``equality does occur away from the ceiling, for instance at $K_{n-1}\cup K_1$''~\cite[Remark~3.5]{COW2026}. In their concluding section they record: ``We know no connected non-join with $\lmax(L_1^{\mathrm{up}})=\mu_1$, and none exists on at most eight vertices''~\cite[Section~5]{COW2026}. In this paper we characterize equality $\lambda_k(G)=\lambda_{k-1}(G)>0$ for clique complexes, for every $k\ge1$.
+
+\subsection{Main results}
+A \emph{join} of graphs $H_1,\dots,H_q$ is their disjoint union together with all edges between different $H_i$. A graph $H$ is a join of at least $q$ graphs if and only if its complement $\overline H$ has at least $q$ connected components. We write $c(\overline H)$ for the number of these components.
+
+\begin{theorem}[Main Theorem]\label{thm:main}
+Let $G$ be a finite simple graph, let $k\ge1$, and put $m:=\lambda_{k-1}(G)$. Then
+\[
+\lambda_k(G)=\lambda_{k-1}(G)=m>0
+\quad\Longleftrightarrow\quad
+\text{there is } U\subseteq V \text{ with } \abs U=m \text{ and } \cc{G[U]}\ge k+2 .
+\]
+In words: equality holds if and only if exactly $\lambda_{k-1}(G)$ vertices of $G$ induce a join of at least $k+2$ graphs.
+\end{theorem}
+
+The size condition is essential. The paw contains a join of three graphs on three vertices but satisfies $\lambda_1<\mu_1$ (Example~\ref{ex:paw}). The join need not be all of $G$, even for connected $G$ with connected complement (Example~\ref{ex:pendant}).
+
+Suppose $\lambda_k(G)=\lambda_{k-1}(G)=m>0$. An \emph{equality witness} is a nonzero chain $x$ with $L_k(G)x=mx$. For a $k$-face $\tau$ of $\Cl G$ put
+\[
+U(\tau):=\tau\cup\{u\in V\setminus\tau:\ u\ \text{is non-adjacent to at most one vertex of}\ \tau\}.
+\]
+
+\begin{theorem}[Support form]\label{thm:support}
+Let $k\ge1$ and suppose $\lambda_k(G)=\lambda_{k-1}(G)=m>0$. For every equality witness $x$ and every $k$-face $\tau$ with $x_\tau\ne0$, the set $U(\tau)$ has exactly $m$ elements and $G[U(\tau)]$ is a join of at least $k+2$ graphs.
+\end{theorem}
+
+\begin{corollary}[Integrality]\label{cor:integral}
+If $\lambda_k(G)=\lambda_{k-1}(G)>0$ for some $k\ge1$, then $\lambda_{k-1}(G)$ is an integer and $\lambda_{k-1}(G)\ge k+2$.
+\end{corollary}
+
+\begin{corollary}[The case $k=1$]\label{cor:k1}
+Let $G$ be a connected graph. Then $\lambda_1(G)=\mu_1(G)>0$ if and only if $\overline G$ has at least three components. In particular, if $n\ge2$ and both $G$ and $\overline G$ are connected, then $\lambda_1(G)<\mu_1(G)$.
+\end{corollary}
+
+Corollary~\ref{cor:k1} shows that the situation described in~\cite[Section~5]{COW2026} persists for all $n$: there is no connected non-join with $\lambda_1=\mu_1$. A version for disconnected graphs is given in Remark~\ref{rem:components}.
+
+\subsection{Prior work and what is new}\label{subsec:new}
+We separate what is known from what is claimed.
+\begin{itemize}[leftmargin=1.6em]
+\item \emph{Monotonicity} (Corollary~\ref{cor:mono}) is due to Bartmann and Keller~\cite{BK2026} for arbitrary finite simplicial complexes. It was conjectured by Chen, O and Wang~\cite{COW2026}, who proved special cases. We include a short proof for clique complexes only because its equality analysis is the starting point of ours.
+\item \emph{Sufficiency} in Theorem~\ref{thm:main} (Proposition~\ref{prop:suff}) is essentially known: transversal cycles of joins give eigenvalues equal to the number of vertices.
+\item That $\mu_1(H)=\abs{V(H)}$ forces $\overline H$ to be disconnected (Lemma~\ref{lem:fiedler}) is classical; it is equivalent to the fact, due to Fiedler~\cite{F1973}, that the algebraic connectivity of a graph vanishes exactly when the graph is disconnected.
+\item The surplus identity (Proposition~\ref{prop:surplus}), the witness criterion (Proposition~\ref{prop:witness}) and the support count (Proposition~\ref{prop:count}) were obtained earlier in this project in preliminary, unpublished form. The same holds for the reduction in Section~\ref{sec:join}. Signed contractions of the kind used here and a circulation identity already appear in the work of Chen, O and Wang: see~\cite[Lemma~4.1]{COW2026} for the circulation identity and Step~2 of the proof of~\cite[Theorem~4.2]{COW2026} for signed contractions. We did not find the statements above in this form in the literature, and we give complete proofs here.
+\item \emph{The new contribution} is the necessity direction of Theorem~\ref{thm:main} for every $k\ge1$, the support form (Theorem~\ref{thm:support}), and their proof via the $U$-restriction lemma (Lemma~\ref{lem:urestr}), the no-near-miss lemma (Lemma~\ref{lem:nnm}) and $J$-constancy of elementary witnesses (Corollary~\ref{cor:jconst}). Corollaries~\ref{cor:integral} and~\ref{cor:k1} are consequences.
+\end{itemize}
+
+\subsection{Strategy}
+Assume $\lambda_k=\lambda_{k-1}=m>0$ and let $x$ be an equality witness. The argument has five steps.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2em]
+\item The equality case of the surplus identity forces two conditions (Proposition~\ref{prop:witness}). First, $x$ satisfies a local cancellation on every $(k+2)$-set with exactly one non-edge. Second, every contraction $h^w$ of $x$ is a top eigenvector one level down.
+\item The local cancellation implies a partner relation between contractions (Lemma~\ref{lem:partner}). Using it, we show that the restriction of $x$ to the faces $\tau$ with $z\in U(\tau)$ is again a top eigenvector, for every vertex $z$ (Lemma~\ref{lem:urestr}). The proof reduces to a single sign cancellation.
+\item For a witness of minimal support the restriction is $0$ or $x$, so $U(\tau)$ does not depend on $\tau$. Together with the no-near-miss lemma, this makes every contraction $J$-constant (Corollaries~\ref{cor:uconst} and~\ref{cor:jconst}).
+\item $J$-constancy produces a nonempty set $I$ such that $G[N(I)]$ attains equality one level down, at the value $m-\abs I$ (Propositions~\ref{prop:gll} and~\ref{prop:induction}). Induction on $k$ then yields the join. The base case is the classical Lemma~\ref{lem:fiedler}.
+\item For the support form, every support face lies in a minimal-support witness. Its set $U$ has $m$ elements by the support count, and Theorem~\ref{thm:main}, applied to $G[U]$, shows that $G[U]$ is itself the join.
+\end{enumerate}
+
+\section{Preliminaries}\label{sec:prelim}
+
+\subsection{Faces and chains}
+Throughout, $G$ is a finite simple graph on a totally ordered vertex set $V$ with $\abs V=n$. For a statement $P$, $[P]$ is $1$ if $P$ holds and $0$ otherwise.
+
+For $j\ge-1$ a \emph{$j$-face} is a clique of $G$ with $j+1$ vertices. $F_j$ denotes the set of $j$-faces, so $F_{-1}=\{\emptyset\}$ and $F_0=V$. $M_j$ denotes the set of $(j+1)$-subsets of $V$ that are not cliques. Every subset of a clique is a clique, and a subset of $V$ is a clique if and only if it contains no non-edge; that is, $\Cl G$ is a flag complex.
+
+We work in the chain spaces of the full simplex on $V$,
+\[
+\hC_j:=\R^{F_j}\oplus\R^{M_j}=\R^{\binom{V}{j+1}},\qquad C_j:=\R^{F_j}\subseteq\hC_j ,
+\]
+where $C_j$ is embedded by extension by zero, and $\hC_{-1}=C_{-1}=\R$. Subsets of $V$ are listed in increasing order. For a finite $\pi\subseteq V$ and $t\in\pi$ let $\pos_\pi(t):=\#\{s\in\pi:\ s<t\}$.
+
+For a $(j+2)$-subset $\pi$ let $v_\pi\in\hC_j$ have entries $(v_\pi)_{\pi\setminus\{t\}}=(-1)^{\pos_\pi(t)}$ for $t\in\pi$, and $0$ elsewhere. Let $\partial_{j+1}\colon\hC_{j+1}\to\hC_j$ be the linear map with $\partial_{j+1}\one_\pi=v_\pi$. In particular $\partial_0=\one^\top$ is the augmentation, and we put $\partial_{-1}:=0$ and $Z_j:=\ker\partial_j\subseteq\hC_j$. All spaces carry the standard inner product, and $\partial^\top$ is the adjoint. For a $(j+2)$-subset $\pi$ let $\omega(\pi)$ be the number of facets $\pi\setminus\{t\}$ of $\pi$ that lie in $M_j$.
+
+\subsection{Up-Laplacians}
+For $j\ge-1$ define two operators on $\hC_j$:
+\[
+L_j:=\sum_{\sigma\in F_{j+1}}v_\sigma v_\sigma^{\top},\qquad
+\bL_j:=\sum_{\pi\in M_{j+1}}v_\pi v_\pi^{\top}.
+\]
+The restriction of $L_j$ to $C_j$ is the $j$-th up-Laplacian of $\Cl G$. We put $\lambda_j(G):=\lmax(L_j|_{C_j})$, with the convention that the largest eigenvalue of an operator on the zero space is $0$. Thus $\lambda_0(G)=\mu_1(G)$ and $\lambda_{-1}(G)=n$. When several graphs occur we write $L_j(G)$, $F_j(G)$, and so on.
+
+\begin{lemma}[Chain identities]\label{lem:chain}
+For every $j\ge-1$:
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item $\partial_j\partial_{j+1}=0$;
+\item $\partial_{j+1}\partial_{j+1}^\top+\partial_j^\top\partial_j=nI$ on $\hC_j$;
+\item $\partial_{j+1}\partial_{j+1}^\top=\sum_{\abs\pi=j+2}v_\pi v_\pi^\top=L_j+\bL_j$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) Let $\pi$ be a $(j+2)$-set and $\gamma=\pi\setminus\{s,t\}$ with $s<t$. The entry of $\partial_j\partial_{j+1}\one_\pi$ at $\gamma$ is
+\[
+(-1)^{\pos_\pi(s)+\pos_{\pi\setminus s}(t)}+(-1)^{\pos_\pi(t)+\pos_{\pi\setminus t}(s)}.
+\]
+Since $\pos_{\pi\setminus s}(t)=\pos_\pi(t)-1$ and $\pos_{\pi\setminus t}(s)=\pos_\pi(s)$, the two terms cancel. For $j=0$ we have $\gamma=\emptyset$, and $(v_{\{a\}})_\emptyset=1$.
+
+(b) Let $\alpha,\beta$ be $(j+1)$-subsets. The $(\alpha,\beta)$-entry of $\partial_{j+1}\partial_{j+1}^\top$ is $\sum_\pi(v_\pi)_\alpha(v_\pi)_\beta$ over the $(j+2)$-sets $\pi\supseteq\alpha\cup\beta$. The $(\alpha,\beta)$-entry of $\partial_j^\top\partial_j$ is $\sum_\gamma(v_\alpha)_\gamma(v_\beta)_\gamma$ over the $j$-sets $\gamma\subseteq\alpha\cap\beta$. There are three cases.
+\begin{itemize}[leftmargin=1.6em]
+\item If $\alpha=\beta$, there are $n-j-1$ sets $\pi$ and $j+1$ sets $\gamma$, each contributing $1$.
+\item If $\alpha=\gamma\cup\{a\}$ and $\beta=\gamma\cup\{b\}$ with $a\ne b$, there is exactly one $\pi=\gamma\cup\{a,b\}$ and exactly one $\gamma$. They contribute $(-1)^{\pos_\pi(a)+\pos_\pi(b)}$ and $(-1)^{\pos_\alpha(a)+\pos_\beta(b)}$. Since $\pos_\pi(a)=\pos_\alpha(a)+[b<a]$ and $\pos_\pi(b)=\pos_\beta(b)+[a<b]$, these are opposite.
+\item If $\abs{\alpha\cap\beta}<j$, both sums are empty.
+\end{itemize}
+For $j=-1$ the identity reads $\one^\top\one=n$.
+
+(c) Every $(j+2)$-set lies in exactly one of $F_{j+1}$ and $M_{j+1}$.
+\end{proof}
+
+\begin{lemma}[Block structure and the complement bound]\label{lem:block}
+Let $j\ge-1$.
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item With respect to $\hC_j=C_j\oplus\R^{M_j}$ we have $L_j=\diag(L_j|_{C_j},0)$. Consequently:
+\begin{itemize}[leftmargin=1.4em]
+\item the largest eigenvalue of $L_j$ on $\hC_j$ is $\lambda_j(G)$;
+\item $\ip y{L_jy}\le\lambda_j(G)\norm y^2$ for every $y\in\hC_j$;
+\item for $y\in C_j$ the equation $L_jy=my$ has the same meaning in $C_j$ and in $\hC_j$.
+\end{itemize}
+\item The images of $L_j$ and $\bL_j$ lie in $Z_j$. In particular $Z_j$ is invariant under both operators, and their restrictions to $Z_j$ are self-adjoint.
+\item $(L_j+\bL_j)z=nz$ for every $z\in Z_j$.
+\item $\ip z{\bL_jz}\ge\bigl(n-\lambda_j(G)\bigr)\norm z^2$ for every $z\in Z_j$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) If $\sigma\in F_{j+1}$, then every facet of $\sigma$ is a clique, so $v_\sigma\in C_j$. Hence $L_j$ maps $\hC_j$ into $C_j$ and vanishes on $\R^{M_j}$. Both diagonal blocks are positive semidefinite, so the largest eigenvalue on $\hC_j$ is $\max(\lambda_j(G),0)=\lambda_j(G)$.
+
+(b) Both images lie in the span of the vectors $v_\pi=\partial_{j+1}\one_\pi$, which is contained in $Z_j$ by Lemma~\ref{lem:chain}(a). A symmetric operator that preserves a subspace restricts to a self-adjoint operator on it.
+
+(c) By Lemma~\ref{lem:chain}(b),(c), $(L_j+\bL_j)z=\partial_{j+1}\partial_{j+1}^\top z=nz-\partial_j^\top\partial_jz=nz$.
+
+(d) By (c) and (a), $\ip z{\bL_jz}=n\norm z^2-\ip z{L_jz}\ge(n-\lambda_j(G))\norm z^2$.
+\end{proof}
+
+\begin{remark}\label{rem:fullspace}
+The operator $\bL_j$ is in general \emph{not} block diagonal: for $\pi\in M_{j+1}$ the vector $v_\pi$ may have entries on both $F_j$ and $M_j$. For this reason the comparison of $L_j$ and $\bL_j$ is made on $Z_j\subseteq\hC_j$ rather than on $C_j$. Part~(a) guarantees that this loses nothing, since $\lambda_j(G)$ is also the top of the spectrum of $L_j$ on $\hC_j$.
+
+For $j=0$ we have $\hC_0=C_0=\R^V$, $Z_0=\one^\perp$, $L_0=L(G)$ and $\bL_0=L(\overline G)$, and part~(c) is the identity $L(G)+L(\overline G)=nI-J$ on $\one^\perp$. Without the augmentation $\partial_0=\one^\top$, part~(c) would fail at $j=0$. For $j=1$, part~(c) underlies the spectral reformulation of $\lambda_1\le\mu_1$ in~\cite[Proposition~3.1]{COW2026}.
+\end{remark}
+
+\begin{lemma}\label{lem:psd}
+Let $Q$ be a self-adjoint positive semidefinite operator on a finite-dimensional real inner product space $Z$, and let $h\in Z$ satisfy $\ip h{Qh}=0$. Then $Qh=0$.
+\end{lemma}
+
+\begin{proof}
+For $u\in Z$ and $t\in\R$ we have $0\le\ip{h+tu}{Q(h+tu)}=2t\ip u{Qh}+t^2\ip u{Qu}$. Hence $\ip u{Qh}=0$ for all $u\in Z$, and $u=Qh$ gives $Qh=0$.
+\end{proof}
+
+\subsection{Misses and the flag translation}
+Two distinct vertices $u,v$ \emph{miss} each other if $uv\notin E(G)$. For $A\subseteq V$ let $N(A)$ be the set of vertices outside $A$ that are adjacent to every vertex of $A$, so $N(\emptyset)=V$. For a $k$-face $\tau$ the set $U(\tau)$ of the introduction is $\tau$ together with the vertices outside $\tau$ that miss at most one vertex of $\tau$. A \emph{$(k+2)$-join of size $m$} is a set $U\subseteq V$ with $\abs U=m$ and $\cc{G[U]}\ge k+2$.
+
+\begin{lemma}[Flag translation]\label{lem:flag}
+Let $k\ge1$.
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item A $(k+2)$-set $\pi\in M_{k+1}$ satisfies $\omega(\pi)\le k$ if and only if it contains exactly one non-edge $\{p,q\}$. In that case $\omega(\pi)=k$, and the clique facets of $\pi$ are $\pi\setminus\{p\}$ and $\pi\setminus\{q\}$.
+\item Let $\tau\in F_k$ and $u\notin\tau$. Then $\omega(\tau\cup\{u\})$ equals $0$, $k$ or $k+1$ according as $u$ misses no vertex, exactly one vertex, or at least two vertices of $\tau$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+A facet $\pi\setminus\{t\}$ is a clique if and only if $t$ lies on every non-edge of $\pi$.
+
+(a) If $\pi$ has exactly one non-edge $\{p,q\}$, exactly the two facets $\pi\setminus\{p\}$ and $\pi\setminus\{q\}$ are cliques. If $\pi$ has two or more non-edges, any two of them share at most one vertex, so at most one facet is a clique and $\omega(\pi)\ge k+1$.
+
+(b) The facet $\tau$ is a clique. The facet $(\tau\setminus\{t\})\cup\{u\}$ is a clique if and only if every vertex of $\tau$ missed by $u$ equals $t$. This gives $k+2$, $2$ or $1$ clique facets in the three cases.
+\end{proof}
+
+\subsection{Contractions}
+For $x\in\hC_k$ and $w\in V$ the \emph{contraction} $h^w\in\hC_{k-1}$ is defined by
+\[
+h^w_g:=\eps(w,g)\,x_{g\cup\{w\}}\ \ (w\notin g),\qquad h^w_g:=0\ \ (w\in g),\qquad\text{where }\ \eps(w,g):=(-1)^{\#\{u\in g:\,u<w\}} .
+\]
+We write $\supp y$ for the set of faces on which a chain $y$ is nonzero, and $S(y)$ for the union of the faces in $\supp y$ (the vertex support). Put $S_w:=S(h^w)$, and for $\rho\in\supp h^w$ put
+\[
+J_w(\rho):=N(\rho)\setminus S_w .
+\]
+The contraction $h^w$ is \emph{$J$-constant} if $J_w(\rho)$ does not depend on $\rho\in\supp h^w$.
+
+\begin{lemma}[Cone identity and contraction facts]\label{lem:cone}
+Let $k\ge1$ and $x\in\hC_k$.
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item For every $(k+1)$-set $\rho$ and every $w\notin\rho$,
+\begin{equation}\label{eq:cone}
+v_{\rho\cup\{w\}}^\top x=\eps(w,\rho)\bigl(x_\rho-v_\rho^\top h^w\bigr).
+\end{equation}
+\item If $x\in C_k$, then $h^w\in C_{k-1}$ for every $w$, and $\sum_{w\in V}\norm{h^w}^2=(k+1)\norm x^2$.
+\item If $\partial_kx=0$, then $\partial_{k-1}h^w=0$ for every $w$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) The facet $\rho$ of $\rho\cup\{w\}$ has coefficient $(-1)^{\pos_{\rho\cup w}(w)}=\eps(w,\rho)$. For $t\in\rho$, the facet $(\rho\setminus\{t\})\cup\{w\}$ has coefficient $(-1)^{\pos_\rho(t)+[w<t]}$. Moreover
+\[
+x_{(\rho\setminus t)\cup w}=\eps(w,\rho\setminus t)\,h^w_{\rho\setminus t},\qquad \eps(w,\rho\setminus t)=\eps(w,\rho)(-1)^{[t<w]} .
+\]
+Since $[w<t]+[t<w]=1$, the term of $t$ equals $-\eps(w,\rho)(-1)^{\pos_\rho(t)}h^w_{\rho\setminus t}$. Summing over $t\in\rho$ gives $-\eps(w,\rho)v_\rho^\top h^w$.
+
+(b) If $h^w_g\ne0$, then $g\cup\{w\}\in F_k$, so $g\in F_{k-1}$. Moreover
+\[
+\sum_w\norm{h^w}^2=\sum_w\sum_{g\not\ni w}x_{g\cup w}^2=\sum_\tau\sum_{w\in\tau}x_\tau^2=(k+1)\norm x^2 .
+\]
+
+(c) Let $f$ be a $(k-1)$-subset of $V$, i.e.\ an index of $\hC_{k-2}$ (a $(k-2)$-face or an element of $M_{k-2}$); $f=\emptyset$ if $k=1$. If $w\in f$, every $g\supset f$ contains $w$, so $(\partial h^w)_f=0$. If $w\notin f$, then
+\[
+(\partial h^w)_f=\sum_{t\notin f\cup w}(-1)^{\pos_{f\cup t}(t)}\eps(w,f\cup t)\,x_{f\cup t\cup w},\qquad
+(\partial x)_{f\cup w}=\sum_{t\notin f\cup w}(-1)^{\pos_{f\cup w\cup t}(t)}\,x_{f\cup w\cup t}.
+\]
+Since $\pos_{f\cup w\cup t}(t)=\pos_{f\cup t}(t)+[w<t]$ and $\eps(w,f\cup t)=\eps(w,f)(-1)^{[t<w]}$, corresponding terms differ by the factor $-\eps(w,f)$, which does not depend on $t$. Hence $(\partial h^w)_f=-\eps(w,f)(\partial x)_{f\cup w}=0$. For $k=1$ this is $\sum_uh^w_u=-(\partial x)_w$; this case uses the augmentation $\partial_0=\one^\top$.
+\end{proof}
+
+\section{The surplus identity and the witness criterion}\label{sec:surplus}
+
+\begin{proposition}[Surplus identity]\label{prop:surplus}
+For $k\ge1$ and every $x\in C_k$,
+\begin{equation}\label{eq:surplus}
+(k+1)\ip x{\bL_kx}=\sum_{w\in V}\ip{h^w}{\bL_{k-1}h^w}+\sum_{\substack{\pi\in M_{k+1}\\ \omega(\pi)\le k}}\bigl(k+1-\omega(\pi)\bigr)\,(v_\pi^\top x)^2 .
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Let $\rho\in M_k$; then $x_\rho=0$ because $x\in C_k$.
+\begin{itemize}[leftmargin=1.6em]
+\item If $w\notin\rho$, then~\eqref{eq:cone} gives $(v_\rho^\top h^w)^2=(v_{\rho\cup w}^\top x)^2$.
+\item If $w\in\rho$, then $v_\rho^\top h^w=0$: the facets of $\rho$ through $w$ carry $h^w=0$, and the facet $\rho\setminus\{w\}$ carries $h^w_{\rho\setminus w}=\pm x_\rho=0$.
+\end{itemize}
+Hence
+\[
+\sum_w\ip{h^w}{\bL_{k-1}h^w}=\sum_w\sum_{\rho\in M_k}(v_\rho^\top h^w)^2=\sum_{\substack{\rho\in M_k\\ w\notin\rho}}(v_{\rho\cup w}^\top x)^2=\sum_{\pi\in M_{k+1}}\omega(\pi)\,(v_\pi^\top x)^2 .
+\]
+For the last equality, note that a $(k+2)$-set $\pi$ arises from exactly $\omega(\pi)$ pairs $(\pi\setminus\{w\},w)$ with $\pi\setminus\{w\}\in M_k$, and that $\omega(\pi)=0$ when $\pi$ is a clique.
+
+On the other hand, $(k+1)\ip x{\bL_kx}=\sum_{\pi\in M_{k+1}}(k+1)(v_\pi^\top x)^2$. Subtracting the two expressions gives~\eqref{eq:surplus}. In the difference, terms with $\omega(\pi)=k+1$ have coefficient $0$, and terms with $\omega(\pi)=k+2$ vanish because $x$ is zero on every facet of such $\pi$.
+\end{proof}
+
+\begin{corollary}[Monotonicity; Bartmann--Keller~\cite{BK2026}]\label{cor:mono}
+For every graph $G$ and every $k\ge1$, $\lambda_k(G)\le\lambda_{k-1}(G)$. Together with Lemma~\ref{lem:fiedler}, this gives~\eqref{eq:mono}.
+\end{corollary}
+
+\begin{proof}[Proof for clique complexes]
+Put $\lambda:=\lambda_k(G)$; we may assume $\lambda>0$. Let $0\ne x\in C_k$ satisfy $L_kx=\lambda x$.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2em]
+\item Then $x=\lambda^{-1}L_kx$ lies in the span of the $v_\sigma$, $\sigma\in F_{k+1}$. So $x\in Z_k$ by Lemma~\ref{lem:chain}(a).
+\item By Lemma~\ref{lem:block}(c), $\ip x{\bL_kx}=(n-\lambda)\norm x^2$.
+\item By Lemma~\ref{lem:cone}(b),(c) each $h^w$ lies in $Z_{k-1}$, so Lemma~\ref{lem:block}(d) gives $\ip{h^w}{\bL_{k-1}h^w}\ge(n-\lambda_{k-1})\norm{h^w}^2$.
+\item Inserting (2) and (3) into~\eqref{eq:surplus}, and using that the last sum there is nonnegative, gives $(k+1)(n-\lambda)\norm x^2\ge(n-\lambda_{k-1})(k+1)\norm x^2$. Hence $\lambda\le\lambda_{k-1}$.\qedhere
+\end{enumerate}
+\end{proof}
+
+\begin{definition}\label{def:witness}
+Let $k\ge1$ and suppose $\lambda_k(G)=\lambda_{k-1}(G)=m>0$. Put $a_k:=n-m$.
+\begin{itemize}[leftmargin=1.6em]
+\item $\cX:=\ker(mI-L_k|_{C_k})$, and its nonzero elements are the \emph{equality witnesses}.
+\item A witness $x$ is \emph{elementary} if no nonzero element of $\cX$ has support strictly contained in $\supp x$.
+\item $E_m:=\ker(mI-L_{k-1}|_{C_{k-1}})$.
+\end{itemize}
+\end{definition}
+
+\begin{proposition}[Witness criterion]\label{prop:witness}
+In the situation of Definition~\ref{def:witness}, every equality witness $x$ satisfies:
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item $v_\pi^\top x=0$ for every $\pi\in M_{k+1}$ with $\omega(\pi)\le k$. By Lemma~\ref{lem:flag}(a), these are exactly the $(k+2)$-sets containing exactly one non-edge.
+\item $\bL_{k-1}h^w=a_kh^w$ in $\hC_{k-1}$ and $L_{k-1}h^w=mh^w$, for every $w\in V$. In particular every nonzero contraction lies in $E_m$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2em]
+\item \emph{$x$ is a clique-supported cycle.} We have $x=m^{-1}L_kx\in\operatorname{span}\{v_\sigma:\sigma\in F_{k+1}\}$, which lies in $C_k$ by Lemma~\ref{lem:block}(a) and in $Z_k$ by Lemma~\ref{lem:chain}(a).
+\item \emph{The level-$k$ form is at its floor.} By Lemma~\ref{lem:block}(c), $\ip x{\bL_kx}=n\norm x^2-\ip x{L_kx}=a_k\norm x^2$.
+\item \emph{The level-$(k-1)$ forms are bounded below.} By (1) and Lemma~\ref{lem:cone}(b),(c), each $h^w$ lies in $C_{k-1}\cap Z_{k-1}$. By Lemma~\ref{lem:block}(a),(d), using $\lambda_{k-1}(G)=m$, we get $\ip{h^w}{\bL_{k-1}h^w}\ge a_k\norm{h^w}^2$. This step needs the full space (Remark~\ref{rem:fullspace}).
+\item \emph{Both slacks vanish.} Let $\Sigma\ge0$ denote the last sum in~\eqref{eq:surplus}. By (2), (3) and Lemma~\ref{lem:cone}(b),
+\[
+(k+1)a_k\norm x^2=\sum_w\ip{h^w}{\bL_{k-1}h^w}+\Sigma\ \ge\ a_k\sum_w\norm{h^w}^2+\Sigma=(k+1)a_k\norm x^2+\Sigma .
+\]
+Hence $\Sigma=0$. Moreover $\ip{h^w}{\bL_{k-1}h^w}=a_k\norm{h^w}^2$ for every $w$, since a sum of nonnegative terms vanishes only if every term does.
+\item \emph{Condition (i).} Every coefficient $k+1-\omega(\pi)$ in $\Sigma$ is at least $1$.
+\item \emph{Condition (ii).} The operator $Q:=(\bL_{k-1}-a_k)|_{Z_{k-1}}$ is self-adjoint and positive semidefinite by Lemma~\ref{lem:block}(b),(d), and $\ip{h^w}{Qh^w}=0$ by (4). Lemma~\ref{lem:psd} gives $\bL_{k-1}h^w=a_kh^w$. Lemma~\ref{lem:block}(c) then gives $L_{k-1}h^w=(n-a_k)h^w=mh^w$. Since $h^w\in C_{k-1}$, this is the eigenvalue equation in $C_{k-1}$ by Lemma~\ref{lem:block}(a).\qedhere
+\end{enumerate}
+\end{proof}
+
+\begin{proposition}[Support count]\label{prop:count}
+In the situation of Definition~\ref{def:witness}, let $x$ be an equality witness and $\tau\in\supp x$. Then
+\[
+\#\{u\in V\setminus\tau:\ u\ \text{misses at least two vertices of}\ \tau\}=a_k,\qquad\text{equivalently}\qquad\abs{U(\tau)}=m .
+\]
+In particular $m=\lambda_{k-1}(G)$ is an integer.
+\end{proposition}
+
+\begin{proof}
+Let $N(\tau)$ denote the left-hand count. $V$ is the disjoint union of $U(\tau)$ and the vertices outside $\tau$ that miss at least two vertices of $\tau$, so $\abs{U(\tau)}=n-N(\tau)$. It remains to show $N(\tau)=a_k$.
+
+Fix $w\in\tau$ and put $g:=\tau\setminus\{w\}$, a $(k-1)$-face; for $k=1$ it is a single vertex. Then $h^w_g=\eps(w,g)x_\tau\ne0$, and Proposition~\ref{prop:witness}(ii) gives $(\bL_{k-1}h^w)_g=a_kh^w_g$. Now
+\[
+(\bL_{k-1}h^w)_g=\sum_{\rho\in M_k,\ \rho\supset g}(v_\rho)_g\,(v_\rho^\top h^w).
+\]
+The sets $\rho\in M_k$ containing $g$ are the sets $\rho_u:=g\cup\{u\}$ with $u\notin\tau$ such that $g\cup\{u\}$ is not a clique. The case $u=w$ is excluded because $g\cup\{w\}=\tau$ is a clique. For $u\notin\tau$ let $d(u)$ be the number of vertices of $\tau$ missed by $u$, and put $\pi_u:=\tau\cup\{u\}=\rho_u\cup\{w\}$. We sort the vertices $u\notin\tau$ into three cases.
+
+\emph{Case $d(u)=0$, or $d(u)=1$ with $w$ the missed vertex.} Then $u$ is adjacent to all of $g$, so $\rho_u$ is a clique and contributes no term.
+
+\emph{Case $d(u)=1$ with missed vertex $t_0\in g$.} Then $\rho_u\in M_k$, and $x_{\rho_u}=0$. By~\eqref{eq:cone}, $v_{\rho_u}^\top h^w=-\eps(w,\rho_u)\,v_{\pi_u}^\top x$. The set $\pi_u$ has exactly one non-edge, namely $\{u,t_0\}$, so $v_{\pi_u}^\top x=0$ by Proposition~\ref{prop:witness}(i). The term vanishes.
+
+\emph{Case $d(u)\ge2$.} Then $u$ misses a vertex of $g$, so $\rho_u\in M_k$. The facets of $\rho_u$ are $g$ and $f_t:=(g\setminus\{t\})\cup\{u\}$ for $t\in g$. For each $t\in g$, the set $f_t\cup\{w\}=(\tau\setminus\{t\})\cup\{u\}$ is not a clique, because $u$ still misses a vertex of $\tau\setminus\{t\}$. Hence $h^w_{f_t}=\pm x_{f_t\cup w}=0$ and $v_{\rho_u}^\top h^w=(v_{\rho_u})_g\,h^w_g$. So the term equals $(v_{\rho_u})_g^2\,h^w_g=h^w_g$.
+
+Summing over the three cases gives $(\bL_{k-1}h^w)_g=N(\tau)\,h^w_g$. Since $h^w_g\ne0$, this yields $N(\tau)=a_k$.
+\end{proof}
+
+\begin{remark}\label{rem:count}
+By Lemma~\ref{lem:flag}(b), the three cases of the proof are $\omega(\pi_u)\in\{0,k\}$ and $\omega(\pi_u)=k+1$. In other words, $\omega(\tau\cup\{u\})=k+1$ if and only if $u$ misses at least two vertices of $\tau$.
+
+For $k=1$, with $\tau=\{w,g_0\}$, the proof reads as follows. We have $(L(\overline G)h^w)_{g_0}=\sum_{u}(h^w_{g_0}-h^w_u)$, the sum running over the vertices $u\ne g_0$ that miss $g_0$.
+\begin{itemize}[leftmargin=1.6em]
+\item The terms with $u$ adjacent to $w$ vanish by (i), since the $3$-set $\{w,g_0,u\}$ has the single non-edge $g_0u$; this gives $h^w_u=h^w_{g_0}$.
+\item The other terms equal $h^w_{g_0}$, since then $h^w_u=0$.
+\end{itemize}
+Hence $\abs{N(w)\cup N(g_0)}=\mu_1(G)$ for every edge $wg_0$ in the support of a witness. No separate argument is needed for $k=1$: the augmentation makes Lemma~\ref{lem:block}(c) valid at $j=0$.
+\end{remark}
+
+\begin{proposition}[Sufficiency]\label{prop:suff}
+Let $k\ge1$. If $U\subseteq V$ satisfies $\abs U=\lambda_{k-1}(G)$ and $\cc{G[U]}\ge k+2$, then $\lambda_k(G)=\lambda_{k-1}(G)$.
+\end{proposition}
+
+\begin{proof}
+Merge the components of $\overline{G[U]}$ into $k+2$ nonempty blocks $B_1,\dots,B_{k+2}$, and put $s_i:=\abs{B_i}$. Vertices in different blocks are adjacent, so every transversal $\sigma=\{u_1,\dots,u_{k+2}\}$, $u_i\in B_i$, is a $(k+1)$-face. Let $\cT$ be the set of transversals.
+
+For an ordering $(u_1,\dots,u_{k+2})$ of $\sigma$ write $[u_1,\dots,u_{k+2}]:=\operatorname{sgn}\cdot\one_\sigma$, where $\operatorname{sgn}$ is the sign of the permutation sorting the ordering. Then $\partial[u_1,\dots,u_{k+2}]=\sum_i(-1)^{i-1}[u_1,\dots,\widehat{u_i},\dots,u_{k+2}]$.
+
+Put $y:=\sum_{\sigma\in\cT}[\sigma]$, with each transversal written in block order. Then
+\[
+\partial y=\sum_i(-1)^{i-1}s_i\sum_{\tau\in\cT_i}[\tau],
+\]
+where $\cT_i$ is the set of $k$-faces that meet every block except $B_i$ in exactly one vertex; each $\tau\in\cT_i$ extends in $s_i$ ways.
+
+Let $\partial_{\cT}$ be the restriction of $\partial$ to $\operatorname{span}\cT$. For $\sigma\in\cT$ we get $(\partial_{\cT}^\top\partial y)_{[\sigma]}=\sum_i(-1)^{i-1}(-1)^{i-1}s_i=\abs U$, so $\partial_\cT^\top\partial_\cT y=\abs Uy$. Hence $L_k(\cT):=\partial_\cT\partial_\cT^\top$ satisfies $L_k(\cT)\,\partial y=\abs U\,\partial y$, and $\partial y\ne0$.
+
+Since $L_k-L_k(\cT)=\sum_{\sigma\in F_{k+1}\setminus\cT}v_\sigma v_\sigma^\top$ is positive semidefinite, we obtain $\lambda_k(G)\ge\abs U=\lambda_{k-1}(G)\ge\lambda_k(G)$, using Corollary~\ref{cor:mono} for the last step.
+\end{proof}
+
+\begin{lemma}[Classical; cf.~\cite{F1973}]\label{lem:fiedler}
+Let $H$ be a graph with $N\ge1$ vertices. Then $\mu_1(H)\le N$, and $\mu_1(H)=N$ holds if and only if $\overline H$ is disconnected.
+\end{lemma}
+
+\begin{proof}
+We have $L(H)=NI-J-L(\overline H)\preceq NI$.
+
+Suppose $\overline H$ is disconnected. A nonzero vector $f\perp\one$ that is constant on each component of $\overline H$ satisfies $L(H)f=Nf$.
+
+Conversely, suppose $L(H)f=Nf$ with $f\ne0$. Then $N>0$, and $f\perp\one$ because $L(H)\one=0$. Hence $Jf=0$ and $L(\overline H)f=0$, so $f$ is constant on the components of $\overline H$. Being nonzero and orthogonal to $\one$, $f$ is not constant, so $\overline H$ has at least two components.
+\end{proof}
+
+Degree-based upper bounds for $\mu_1$ go back to Anderson and Morley~\cite{AM1985}.
+
+\begin{lemma}[Induced monotonicity]\label{lem:induced}
+Let $W\subseteq W'\subseteq V$ and let $y$ be a $j$-chain supported on faces inside $W$. Then
+\[
+\ip y{L_j(G[W'])y}=\ip y{L_j(G[W])y}+\sum_{\sigma\in F_{j+1}(G[W'])\setminus F_{j+1}(G[W])}(v_\sigma^\top y)^2\ \ge\ \ip y{L_j(G[W])y}.
+\]
+In particular $\lambda_j(G[W'])\ge\ip y{L_j(G[W])y}/\norm y^2$ for $y\ne0$.
+\end{lemma}
+
+\section{Two local lemmas}\label{sec:local}
+Throughout Sections~\ref{sec:local}--\ref{sec:join} we fix $k\ge1$ with $\lambda_k(G)=\lambda_{k-1}(G)=m>0$ and an equality witness $x$. Thus (i) and (ii) of Proposition~\ref{prop:witness} hold. For a face $\rho$ and a vertex $u\notin\rho$ write $e_u:=\#\{t\in\rho:\ t<u\}$, so that $x_{\rho\cup u}=(-1)^{e_u}h^u_\rho$.
+
+\begin{lemma}[Partner]\label{lem:partner}
+Let $\rho$ be a $(k-1)$-face and let $p,q\in N(\rho)$ be non-adjacent. Then $h^p_\rho=h^q_\rho$.
+\end{lemma}
+
+\begin{proof}
+The set $\pi:=\rho\cup\{p,q\}$ has exactly one non-edge, and its clique facets are $\rho\cup\{q\}$ and $\rho\cup\{p\}$ (Lemma~\ref{lem:flag}(a)). By Proposition~\ref{prop:witness}(i),
+\[
+0=(-1)^{\pos_\pi(p)}x_{\rho\cup q}+(-1)^{\pos_\pi(q)}x_{\rho\cup p}.
+\]
+Substitute $x_{\rho\cup u}=(-1)^{e_u}h^u_\rho$ and $\pos_\pi(p)=e_p+[q<p]$, $\pos_\pi(q)=e_q+[p<q]$. This gives
+\[
+0=(-1)^{e_p+e_q}\bigl((-1)^{[q<p]}h^q_\rho+(-1)^{[p<q]}h^p_\rho\bigr).
+\]
+Exactly one of $[q<p]$ and $[p<q]$ equals $1$, so $h^p_\rho=h^q_\rho$.
+\end{proof}
+
+\begin{lemma}[No near-miss]\label{lem:nnm}
+Let $w\in V$ and let $z$ be a neighbour of $w$ with $z\notin S_w$. Then no $\rho\in\supp h^w$ has exactly one vertex outside $N(z)$.
+\end{lemma}
+
+\begin{proof}
+Suppose $\rho=g\cup\{p\}\in\supp h^w$ with $g\subseteq N(z)$ and $p\notin N(z)$. Then $p\ne z$ because $z\notin S_w$.
+
+The set $\rho':=g\cup\{w\}$ is a $(k-1)$-face, since $\rho\cup\{w\}$ is a clique. Moreover $p,z\in N(\rho')$, and $p,z$ are non-adjacent. Lemma~\ref{lem:partner} gives $h^p_{\rho'}=h^z_{\rho'}$.
+
+On the one hand, $h^z_{\rho'}=\pm x_{g\cup\{w,z\}}=\pm h^w_{g\cup z}=0$, because the set $g\cup\{z\}$ contains $z\notin S_w$. On the other hand, $h^p_{\rho'}=\pm x_{\rho\cup w}=\pm h^w_\rho\ne0$. This is a contradiction.
+\end{proof}
+
+\section{The \texorpdfstring{$U$}{U}-restriction lemma}\label{sec:urestr}
+For $z\in V$ put $\cT_z:=\{\tau\in F_k:\ z\in U(\tau)\}$. These are the $k$-faces that contain $z$ or of which $z$ misses at most one vertex.
+
+\begin{lemma}[$U$-restriction]\label{lem:urestr}
+Let $x$ be an equality witness and $z\in V$, and let $y:=x|_{\cT_z}$ be the coordinate restriction: $y_\tau=x_\tau$ for $\tau\in\cT_z$ and $y_\tau=0$ otherwise. Then $L_ky=my$. In particular $y\in\cX\cup\{0\}$.
+\end{lemma}
+
+\begin{proof}
+Put $r:=x-y$. The supports of $y$ and $r$ are disjoint, $mI-L_k$ is positive semidefinite on $C_k$, and $(mI-L_k)x=0$. Hence
+\[
+Q(y):=\ip y{(mI-L_k)y}=-\ip y{(mI-L_k)r}=\ip y{L_kr}=\sum_{\sigma\in F_{k+1}}(v_\sigma^\top y)(v_\sigma^\top r).
+\]
+We show that every term vanishes. Fix a $(k+1)$-face $\sigma$.
+
+\emph{Case $z\in\sigma$.} Every facet of $\sigma$ lies in $\cT_z$. A facet containing $z$ has $z\in\tau$. The facet $\sigma\setminus\{z\}$ lies inside $N(z)$, because $\sigma$ is a clique. Hence $v_\sigma^\top r=0$.
+
+\emph{Case $z\notin\sigma$.} Let $M:=\sigma\setminus N(z)$. The facet $\sigma\setminus\{u\}$ lies in $\cT_z$ if and only if $\abs{M\setminus\{u\}}\le1$.
+\begin{itemize}[leftmargin=1.6em]
+\item If $\abs M\le1$, all facets lie in $\cT_z$, so $v_\sigma^\top r=0$.
+\item If $\abs M\ge3$, no facet lies in $\cT_z$, so $v_\sigma^\top y=0$.
+\item If $M=\{a,c\}$, exactly $\sigma\setminus\{a\}$ and $\sigma\setminus\{c\}$ lie in $\cT_z$. Let $g:=\sigma\setminus\{a,c\}$, a $(k-1)$-face. Then $a,c,z\in N(g)$, and $z$ misses both $a$ and $c$. Lemma~\ref{lem:partner}, applied twice, gives $h^a_g=h^z_g=h^c_g=:\varphi$. With $e_u$ taken relative to $g$, $\pos_\sigma(a)=e_a+[c<a]$ and $\pos_\sigma(c)=e_c+[a<c]$, so
+\[
+v_\sigma^\top y=(-1)^{\pos_\sigma(a)}x_{g\cup c}+(-1)^{\pos_\sigma(c)}x_{g\cup a}=\varphi\,(-1)^{e_a+e_c}\bigl((-1)^{[c<a]}+(-1)^{[a<c]}\bigr)=0 .
+\]
+\end{itemize}
+Thus $Q(y)=0$, and Lemma~\ref{lem:psd} gives $(mI-L_k)y=0$.
+\end{proof}
+
+\begin{remark}\label{rem:urestr}
+The proof uses only that $x$ is a top eigenvector of $L_k$ and satisfies condition~(i). The precise set $\cT_z$ matters. Restricting instead to the faces inside the closed neighbourhood of $z$ does not, in general, give an eigenvector. In exact computations with the programs of Section~\ref{sec:computation}, this naive restriction is not an eigenvector in $26{,}593$ of $26{,}909$ proper instances at $k=2$, and in all $604$ at $k=3$.
+\end{remark}
+
+\section{Elementary witnesses}\label{sec:elem}
+
+\begin{corollary}[$U$-constancy]\label{cor:uconst}
+If $x$ is an elementary witness, then $U(\tau)$ is the same set $U$ for all $\tau\in\supp x$.
+\end{corollary}
+
+\begin{proof}
+Let $z\in V$. By Lemma~\ref{lem:urestr}, $x^{(z)}:=x|_{\cT_z}\in\cX\cup\{0\}$, and $\supp x^{(z)}\subseteq\supp x$. By elementarity, either $x^{(z)}=0$ or $\supp x^{(z)}=\supp x$. In the second case $x^{(z)}=x$, because $x^{(z)}$ is a coordinate restriction. Hence either $z\in U(\tau)$ for all $\tau\in\supp x$, or for none.
+\end{proof}
+
+\begin{corollary}[$J$-constancy]\label{cor:jconst}
+If $x$ is an elementary witness, then every nonzero contraction $h^w$ is $J$-constant.
+\end{corollary}
+
+\begin{proof}
+Suppose $z\in J_w(\rho_1)\setminus J_w(\rho_2)$ for some $\rho_1,\rho_2\in\supp h^w$. Since $w\in J_w(\rho)$ for every $\rho\in\supp h^w$, we have $z\ne w$; also $z\notin S_w$. Put $\tau_i:=\rho_i\cup\{w\}\in\supp x$. Then $z$ misses at most $w$ in $\tau_1$, so $z\in U(\tau_1)$. We show $z\notin U(\tau_2)$.
+\begin{itemize}[leftmargin=1.6em]
+\item If $z$ misses $w$, then $z$ also misses a vertex of $\rho_2$, because $z\notin N(\rho_2)$. So $z$ misses at least two vertices of $\tau_2$.
+\item If $z$ is adjacent to $w$, Lemma~\ref{lem:nnm} gives $\abs{\rho_2\setminus N(z)}\ge2$.
+\end{itemize}
+In either case $z\notin U(\tau_2)$, so $U(\tau_1)\ne U(\tau_2)$. This contradicts Corollary~\ref{cor:uconst}.
+\end{proof}
+
+Elementary witnesses exist: a nonzero vector of minimal support in $\cX\neq0$ is one. If $x$ is any witness, $\tau\in\supp x$ and $w\in\tau$, then $h^w_{\tau\setminus w}=\pm x_\tau\ne0$.
+
+\begin{remark}\label{rem:p1}
+For witnesses that are not elementary, $J$-constancy can fail. For the graph with graph6 code \verb!HCdcrJ~! one has $m=5$ at $k=2$, and $\cX$ has dimension~$5$. The sum $x$ of two elementary witnesses is supported on $11$ triangles. With $w=8$ and $z=3$ (a neighbour of $8$ not in $S_8=\{0,1,2,4,5,6,7\}$), one gets $J_8(\{4,6\})=\{3,8\}\ne\{8\}=J_8(\{5,7\})$. The sets $U(\tau)$ take two different values on $\supp x$. Each value is a join, as Theorem~\ref{thm:support} predicts. This is why the argument works with elementary witnesses.
+\end{remark}
+
+\section{From \texorpdfstring{$J$}{J}-constancy to a join}\label{sec:join}
+
+\begin{lemma}[Rayleigh identity]\label{lem:rayleigh}
+Let $h\in E_m$ be supported on faces inside a vertex set $S$, and put $J(\rho):=N(\rho)\setminus S$ for $\rho\in\supp h$. Then
+\[
+\ip h{L_{k-1}(G[S])h}=\sum_\rho\bigl(m-\abs{J(\rho)}\bigr)h_\rho^2 .
+\]
+\end{lemma}
+
+\begin{proof}
+Expand $m\norm h^2=\ip h{L_{k-1}(G)h}=\sum_{\sigma\in F_k}(v_\sigma^\top h)^2$ according to $\abs{\sigma\cap S}$.
+\begin{itemize}[leftmargin=1.6em]
+\item If $\abs{\sigma\cap S}\le k-1$, no facet of $\sigma$ lies in $S$, and the term is $0$.
+\item If $\abs{\sigma\cap S}=k$, then $\sigma=\rho\cup\{z\}$ with $\rho=\sigma\cap S$ and $z\in J(\rho)$, and the term is $h_\rho^2$. Each pair $(\rho,z)$ with $z\in J(\rho)$ arises exactly once.
+\item If $\sigma\subseteq S$, the term belongs to $\ip h{L_{k-1}(G[S])h}$.\qedhere
+\end{itemize}
+\end{proof}
+
+\begin{lemma}[Cone lemma]\label{lem:conelemma}
+Let $I\subseteq V$ be nonempty, put $G':=G[N(I)]$, and suppose $\mu:=\lambda_{k-2}(G')>0$. For $k=1$ this means $\mu=\lambda_{-1}(G')=\abs{N(I)}>0$. Then
+\[
+\lambda_{k-1}(G)\ge\abs I+\mu .
+\]
+\end{lemma}
+
+\begin{proof}
+Let $f\in C_{k-2}(G')$ be a unit vector with $L_{k-2}(G')f=\mu f$, and put $s:=\abs I$. Define a $(k-1)$-chain $x$ of $\Cl G$ by
+\[
+x_{\{d\}\cup\rho}:=\eps(d,\rho)f_\rho\quad(d\in I,\ \rho\in F_{k-2}(G')),\qquad
+x_\tau:=-\tfrac{s}{\mu}(\partial^\top f)_\tau\quad(\tau\in F_{k-1}(G')),
+\]
+and $x:=0$ on all other $(k-1)$-faces. Each $d\in I$ is adjacent to all of $N(I)$, so the cone faces $\{d\}\cup\rho$ are cliques. Since $I\cap N(I)=\emptyset$, the cone faces for different $d$ and the interior faces $\tau$ are pairwise different coordinates. Hence
+\[
+\norm x^2=s+\tfrac{s^2}{\mu^2}\ip f{L_{k-2}(G')f}=s+\tfrac{s^2}{\mu}.
+\]
+
+Now let $\sigma=\{d\}\cup\tau'$ with $\tau'=\{t_0<\dots<t_{k-1}\}\in F_{k-1}(G')$, and put $p:=\pos_\sigma(d)$. Since $\pos_\sigma(t_j)=j+[d<t_j]$ and $\eps(d,\tau'\setminus t_j)=(-1)^{p-[t_j<d]}$, we get
+\[
+(-1)^{\pos_\sigma(t_j)}\eps(d,\tau'\setminus t_j)=-(-1)^p(-1)^j .
+\]
+Together with the interior facet, which has coefficient $(-1)^p$, this gives
+\[
+v_\sigma^\top x=-(-1)^p\bigl(1+\tfrac s\mu\bigr)(\partial^\top f)_{\tau'} .
+\]
+All other terms of $\ip x{L_{k-1}(G)x}$ are squares, hence nonnegative. Summing over $d\in I$ and $\tau'$ gives $\ip x{L_{k-1}(G)x}\ge s(1+s/\mu)^2\mu$. The Rayleigh quotient is therefore at least $s(1+s/\mu)^2\mu/(s(1+s/\mu))=\mu+s$.
+
+For $k=1$ we have $f=1$ and $x=\one_I-\frac s\mu\one_{N(I)}$, and the $s\mu$ edges between $I$ and $N(I)$ give $\mu_1(G)\ge\abs I+\abs{N(I)}$.
+\end{proof}
+
+\begin{proposition}\label{prop:gll}
+Let $h^w\ne0$ be a $J$-constant contraction of $x$, with constant value $I$. Then $w\in I$, $S_w\subseteq N(I)$, and
+\[
+\lambda_{k-1}\bigl(G[N(I)]\bigr)\ \ge\ m-\abs I\ >\ 0 .
+\]
+\end{proposition}
+
+\begin{proof}
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2em]
+\item We have $w\notin S_w$. For $\rho\in\supp h^w$ the set $\rho\cup\{w\}$ is a face, so $w\in N(\rho)$. Hence $w\in I$.
+\item Each $v\in S_w$ lies in some $\rho\in\supp h^w$, and every $z\in I=J_w(\rho)$ is adjacent to all of $\rho$. Since $I\cap S_w=\emptyset$, this gives $S_w\subseteq N(I)$.
+\item By Proposition~\ref{prop:witness}(ii), $h^w\in E_m$. Lemma~\ref{lem:rayleigh} with $S=S_w$ gives $\ip{h^w}{L_{k-1}(G[S_w])h^w}=(m-\abs I)\norm{h^w}^2$. Lemma~\ref{lem:induced} then gives $\lambda_{k-1}(G[N(I)])\ge m-\abs I$.
+\item Finally, $G[N(I)]$ contains the $k$-clique $\rho$, for any $\rho\in\supp h^w$, so $\lambda_{k-2}(G[N(I)])>0$; for $k=1$ this says $\abs{N(I)}\ge1$. Lemma~\ref{lem:conelemma} gives $m=\lambda_{k-1}(G)>\abs I$.\qedhere
+\end{enumerate}
+\end{proof}
+
+\begin{proposition}[Induction step]\label{prop:induction}
+Let $k\ge1$ and $m:=\lambda_{k-1}(G)$. If $k\ge2$, assume that Theorem~\ref{thm:main}~$(\Rightarrow)$ holds at level $k-1$ for all graphs. Let $I\ne\emptyset$ satisfy $\lambda_{k-1}(G[N(I)])\ge m-\abs I>0$. Then $G$ has a $(k+2)$-join of size $m$.
+\end{proposition}
+
+\begin{proof}
+Put $G':=G[N(I)]$. We have
+\[
+m-\abs I\le\lambda_{k-1}(G')\le\lambda_{k-2}(G')\le m-\abs I .
+\]
+The middle inequality is Corollary~\ref{cor:mono}; for $k=1$ it is Lemma~\ref{lem:fiedler}. The last inequality is Lemma~\ref{lem:conelemma}, whose hypothesis $\lambda_{k-2}(G')>0$ follows from the first two inequalities. Hence $\lambda_{k-1}(G')=\lambda_{k-2}(G')=m-\abs I>0$.
+
+If $k\ge2$, Theorem~\ref{thm:main} at level $k-1$, applied to $G'$ with its own value $\lambda_{k-2}(G')=m-\abs I$, gives $C\subseteq N(I)$ with $\abs C=m-\abs I$ and $\cc{G[C]}\ge k+1$. If $k=1$, then $\mu_1(G')=\abs{V(G')}$, so Lemma~\ref{lem:fiedler} shows that $C:=N(I)$ satisfies $\cc{G[C]}\ge2$. This is the base case of the induction.
+
+Finally, $I\cap C=\emptyset$ and every vertex of $I$ is adjacent to every vertex of $C$. So the complement of $G[I\cup C]$ has no edges between $I$ and $C$, and
+\[
+\cc{G[I\cup C]}=\cc{G[I]}+\cc{G[C]}\ge1+(k+1),\qquad\abs{I\cup C}=m. \qedhere
+\]
+\end{proof}
+
+\section{Proofs of the main results}\label{sec:proofs}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+$(\Leftarrow)$ If $U$ is a $(k+2)$-join of size $m=\lambda_{k-1}(G)$, then $m=\abs U\ge k+2>0$, and Proposition~\ref{prop:suff} gives $\lambda_k(G)=\lambda_{k-1}(G)$.
+
+$(\Rightarrow)$ We use induction on $k\ge1$. Suppose $\lambda_k(G)=\lambda_{k-1}(G)=m>0$. Let $x$ be an elementary witness and $w$ a vertex with $h^w\ne0$. By Corollary~\ref{cor:jconst}, $h^w$ is $J$-constant; let $I$ be its value. By Proposition~\ref{prop:gll}, $I\ne\emptyset$ and $\lambda_{k-1}(G[N(I)])\ge m-\abs I>0$. Proposition~\ref{prop:induction} then yields a $(k+2)$-join of size $m$. For $k\ge2$ this step uses the induction hypothesis; for $k=1$ it does not.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:support}]
+Let $x$ be an equality witness and $\tau\in\supp x$. Among the $y\in\cX$ with $\supp y\subseteq\supp x$ and $y_\tau\ne0$, choose one, $x'$, of minimal support.
+
+We first show that $x'$ is elementary. Suppose $0\ne y'\in\cX$ with $\supp y'\subsetneq\supp x'$. If $y'_\tau\ne0$, then $y'$ is a smaller competitor. If $y'_\tau=0$, then $x'-ty'$, with $t$ chosen to kill one coordinate of $\supp y'$, is a smaller competitor. Either way minimality is contradicted.
+
+By Corollary~\ref{cor:uconst}, $U(\tau')=U$ for all $\tau'\in\supp x'$; in particular $U(\tau)=U$. Every face of $\supp x'$ lies inside $U$. Every coface of such a face $\tau'$ has the form $\tau'\cup\{y\}$ with $y\in N(\tau')\subseteq U(\tau')=U$. So every $(k+1)$-face $\sigma$ with $v_\sigma^\top x'\ne0$ lies inside $U$, and $L_k(G[U])x'=L_k(G)x'=mx'$. By Corollary~\ref{cor:mono} and Lemma~\ref{lem:fiedler}, applied to $G[U]$,
+\[
+m\le\lambda_k(G[U])\le\dots\le\mu_1(G[U])\le\abs U .
+\]
+By Proposition~\ref{prop:count}, $\abs U=\abs{U(\tau)}=m$, so $\lambda_k(G[U])=\lambda_{k-1}(G[U])=\abs U=m$.
+
+Theorem~\ref{thm:main}, applied to $G[U]$, gives a $(k+2)$-join $U'\subseteq U$ of size $m=\abs U$. Hence $U'=U$, and $\cc{G[U(\tau)]}\ge k+2$.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:integral}]
+By Theorem~\ref{thm:main}, $\lambda_{k-1}(G)=\abs U$ for a set $U$ whose induced subgraph has at least $k+2$ complement components. In particular $\abs U\ge k+2$. Integrality also follows directly from Proposition~\ref{prop:count}.
+\end{proof}
+
+\begin{lemma}\label{lem:strict}
+Let $U\subseteq V$ with $\cc{G[U]}\ge2$ and $\abs U=\mu_1(G)$. Then no vertex outside $U$ has a neighbour in $U$.
+\end{lemma}
+
+\begin{proof}
+Let $C_1,\dots,C_q$ ($q\ge2$) be the vertex sets of the components of $\overline{G[U]}$. Suppose $v\notin U$ is adjacent to some $u\in U$, say $u\in C_1$. Let $f$ be the vector on $V$ that equals $\abs{C_2}$ on $C_1$, $-\abs{C_1}$ on $C_2$, and $0$ elsewhere.
+
+The restriction of $f$ to $U$ is orthogonal to $\one_U$ and constant on the components of $\overline{G[U]}$. As in the proof of Lemma~\ref{lem:fiedler}, it satisfies $L(G[U])f|_U=\abs Uf|_U$. The edge $uv$ contributes $(f_u-f_v)^2=f_u^2>0$ to $\ip f{L(G)f}$. Hence
+\[
+\ip f{L(G)f}\ \ge\ \abs U\norm f^2+f_u^2\ >\ \abs U\norm f^2,
+\]
+so $\mu_1(G)>\abs U$, a contradiction.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:k1}]
+Let $G$ be connected.
+
+Suppose first that $\lambda_1(G)=\mu_1(G)>0$. Theorem~\ref{thm:main} with $k=1$ gives $U$ with $\abs U=\mu_1(G)$ and $\cc{G[U]}\ge3$. By Lemma~\ref{lem:strict} and connectedness, $U=V$. So $\overline G$ has at least three components.
+
+Conversely, suppose $\overline G$ has at least three components. Then $\mu_1(G)=n$ by Lemma~\ref{lem:fiedler}, and Theorem~\ref{thm:main} with $U=V$ gives $\lambda_1(G)=\mu_1(G)=n>0$.
+
+Finally, if $n\ge2$ and $G$ and $\overline G$ are connected, then $\mu_1(G)>0$, and $\lambda_1(G)=\mu_1(G)$ is excluded by what we have shown. So $\lambda_1(G)<\mu_1(G)$ by~\eqref{eq:mono}.
+\end{proof}
+
+\begin{remark}[Disconnected graphs at $k=1$]\label{rem:components}
+Let $G_1,\dots,G_r$ be the components of $G$. The chain spaces of $\Cl G$ split orthogonally along the components, and $L_0$, $L_1$ split accordingly. Hence $\lambda_1(G)=\max_i\lambda_1(G_i)$ and $\mu_1(G)=\max_i\mu_1(G_i)$.
+
+If $\lambda_1(G)=\mu_1(G)=m>0$, choose $i$ with $\lambda_1(G_i)=m$. Then $m\le\mu_1(G_i)\le m$, and Corollary~\ref{cor:k1} shows that $\overline{G_i}$ has at least three components, with $\mu_1(G_i)=\abs{V(G_i)}$. Conversely, such a component forces $\lambda_1(G)=\mu_1(G)$.
+
+Thus $\lambda_1(G)=\mu_1(G)>0$ if and only if some component $G_i$ with $\mu_1(G_i)=\mu_1(G)$ is a join of at least three graphs; in that case $\mu_1(G)=\abs{V(G_i)}$. This component form is not used in the proofs of Theorems~\ref{thm:main} and~\ref{thm:support}, whose induction needs only the join-existence statement at $k=1$.
+\end{remark}
+
+\begin{example}\label{ex:paw}
+Let $P$ be the paw: a triangle $\{0,1,2\}$ together with the edge $23$. Its Laplacian spectrum is $\{0,1,3,4\}$, so $\lambda_0(P)=4$, while $\lambda_1(P)=3$ because $P$ has a single triangle.
+
+The paw contains the $3$-join $\{0,1,2\}$ of size $3\ne\lambda_0(P)$. It has no $3$-join of size $4$: in $\overline P$ the vertex $2$ is isolated and $0,3,1$ form a path, so $\overline P$ has only two components. This illustrates why $m$ must be $\lambda_{k-1}(G)$ in Theorem~\ref{thm:main}.
+\end{example}
+
+\begin{example}\label{ex:pendant}
+Let $G$ be $K_4$ on $\{0,1,2,3\}$ with the pendant path $3$--$4$--$5$. Both $G$ and $\overline G$ are connected. All triangles and tetrahedra of $G$ lie in the $K_4$, so $\lambda_1(G)=\lambda_1(K_4)=4$, by Proposition~\ref{prop:suff} for $K_4$ at $k=1$. Moreover $\lambda_2(G)=\norm{v_\sigma}^2=4$ for the unique tetrahedron $\sigma$. So $\lambda_2(G)=\lambda_1(G)=4$, as Theorem~\ref{thm:main} predicts with $U=\{0,1,2,3\}$. On the other hand $\mu_1(G)>4$: the vector $f=4\,\one_{\{3\}}-\one_{\{0,1,2,4\}}$ has Rayleigh quotient $101/20$.
+
+So for $k\ge2$ the join in Theorem~\ref{thm:main} is in general a proper induced subgraph, and equality at level $k$ need not propagate to level $k-1$.
+\end{example}
+
+\section{Computational verification}\label{sec:computation}
+The proofs above are complete, and no computation enters them. Computations were used to attack each individual step with potential counterexamples, and they serve as a regression test for the exposition.
+
+\subsection{Method}
+All decisions use exact arithmetic, namely integers and the rationals of the Python module \texttt{fractions}. Statements of the form $\lambda_j=m$ are certified by fraction-free Bareiss elimination, which shows that $mI-L_j$ is positive semidefinite and singular. Kernels are computed modulo the prime $2^{61}-1$, lifted by rational reconstruction, and re-verified over $\Z$. No floating-point number enters any decision. Graphs were enumerated with \texttt{geng} (nauty), and planted joins on $10$--$12$ vertices were generated with fixed seeds.
+
+For every equality graph the program \texttt{chain\_check.py} does the following.
+\begin{itemize}[leftmargin=1.6em]
+\item It re-certifies $\lambda_k=\lambda_{k-1}=m$.
+\item It computes several bases of $\cX$ in reduced row echelon form, whose vectors are elementary witnesses, and integer combinations of them, which are in general not elementary.
+\item For every witness, every vertex and every support face, it tests Lemma~\ref{lem:urestr}, Lemma~\ref{lem:nnm}, Corollaries~\ref{cor:uconst} and~\ref{cor:jconst}, Proposition~\ref{prop:gll} with an exactly certified inequality, and Theorem~\ref{thm:support}.
+\end{itemize}
+Table~\ref{tab:chain} summarizes the runs.
+
+\begin{table}[htbp]
+\centering
+\caption{Exact verification with \texttt{chain\_check.py}. ``9c'' denotes all connected graphs on $9$ vertices; ``pl'' denotes seeded planted joins on $10$--$12$ vertices. ``$U$-restr.'' counts all tests of Lemma~\ref{lem:urestr} (one per witness and vertex); ``proper'' counts those with $0\ne y\ne x$. There were $0$ failures in every batch.}
+\label{tab:chain}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+batch & graphs & witnesses & elem. & $U$-restr. & proper & near-miss & GLL apices & faces\\
+\midrule
+$k=1$, $n\le8$ & 445 & 3{,}347 & 2{,}810 & 25{,}364 & 146 & 87{,}676 & 13{,}656 & 25{,}341\\
+$k=2$, $n=8$, 9c & 6{,}872 & 26{,}762 & 23{,}505 & 236{,}969 & 1{,}592 & 859{,}259 & 128{,}997 & 253{,}185\\
+$k=3$, $n=8$ & 352 & 1{,}675 & 1{,}531 & 13{,}400 & 18 & 52{,}687 & 9{,}143 & 16{,}541\\
+$k=3$, 9c & 5{,}696 & 16{,}124 & 14{,}799 & 145{,}116 & 332 & 644{,}258 & 88{,}284 & 161{,}074\\
+$k=4$, $n=8$ & 59 & 345 & 321 & 2{,}760 & 0 & 10{,}563 & 2{,}185 & 3{,}953\\
+$k=4$, 9c & 948 & 3{,}295 & 3{,}083 & 29{,}655 & 12 & 159{,}384 & 21{,}151 & 39{,}505\\
+$k=2$, pl & 917 & 27{,}391 & 24{,}987 & 292{,}083 & 34 & 1{,}953{,}131 & 149{,}170 & 343{,}273\\
+$k=3$, pl & 1{,}848 & 44{,}020 & 40{,}333 & 479{,}319 & 450 & 3{,}965{,}666 & 276{,}504 & 736{,}905\\
+\midrule
+total & 17{,}137 & 122{,}959 & 111{,}369 & 1{,}224{,}666 & 2{,}584 & 7{,}732{,}624 & 689{,}090 & 1{,}579{,}777\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{How hard the computation tests the restriction lemma}
+Of the $1{,}224{,}666$ tests of Lemma~\ref{lem:urestr}, only $2{,}584$ are \emph{proper}, i.e.\ have $0\ne y\ne x$. The others restrict to $0$ or to $x$ itself. For elementary witnesses this is forced by Corollary~\ref{cor:uconst}, so every proper instance comes from a non-elementary combination. We therefore always quote both numbers. The larger number alone overstates how much the lemma was stressed.
+
+\subsection{Independent audit}
+A second verifier was written from scratch and shares no code with the programs above. This program, \texttt{independent\_audit.py}, uses integers, \texttt{Fraction} and Bareiss elimination only. It re-certified the equalities and audited the following batches:
+\begin{itemize}[leftmargin=1.6em]
+\item $31$ graphs at $k=2$ singled out earlier, with variants: five on which the simplest, singleton form of the reduction of Section~\ref{sec:join} fails, and $26$ whose witness spaces have dimension $2$ or $5$;
+\item all $122$ equality graphs with $k=1$ and $n\le7$;
+\item all $352$ equality graphs with $k=3$ and $n=8$;
+\item a sample at $k=4$;
+\item planted joins with $6\le n\le12$.
+\end{itemize}
+In total this covers $679$ graphs and $8{,}607$ witnesses. The witnesses include adversarial rational combinations designed to mix different sets $U(\tau)$. The verifier made $67{,}777$ $U$-restriction checks, of which $1{,}670$ are proper, and checked $105{,}178$ support faces, with $0$ failures.
+
+It also re-certified the example of Remark~\ref{rem:p1}. A complete census of the $33{,}864$ labelled graphs on $3$ to $6$ vertices confirmed Theorem~\ref{thm:main} for $k=1$ in that range, with $1{,}855$ labelled equality graphs and $0$ mismatches. The restriction to the closed neighbourhood (Remark~\ref{rem:urestr}) failed in a large majority of proper instances, which confirms that the tests discriminate.
+
+\subsection{Scope}
+A computation samples witnesses; it cannot enumerate the continuum $\cX$. Its role is falsification: a single exact failure of any step would refute the corresponding lemma. None occurred. The universal statements rest on the proofs.
+
+\section{Formal verification in Lean}\label{sec:lean}
+
+Theorems~\ref{thm:main} and~\ref{thm:support}, together with the auxiliary statements on which their proofs depend, have been formalized and machine-checked in Lean~4.36.0 with Mathlib~v4.36.0. The development consists of two libraries. \texttt{HodgeMonotonicity} (11 modules) provides exterior chains on the full simplex, signed contractions, the up-Laplacian matrices of a down-closed family of faces, their largest eigenvalues and the monotonicity inequality. \texttt{HodgeAllK} (14 modules) contains the equality theory of this paper. A further module, \texttt{HodgeAllK.AuditInstantiations} (namespace \texttt{HodgeAudit}), was written independently during the cross-provider audit; it instantiates the main statements on concrete graphs.
+
+\subsection{Formal setting}
+The vertex set is \texttt{Fin n} and $G$ is a \texttt{SimpleGraph (Fin n)} with decidable adjacency. A face of degree $j$ is a $(j+1)$-subset of the vertex set. The quantity $\lambda_j(G)$ is \texttt{lambdaUp G j}, the largest eigenvalue of the up-Laplacian matrix on $j$-chains built from the cliques with $j+2$ vertices. An equality witness is a vector $x$ with \texttt{Eigen G k m x}, that is, $L_k(G)x=mx$ as a matrix equation on the full simplex. The set $U(\tau)$ is \texttt{U\_set G $\tau$}: the vertices that lie in $\tau$ or miss at most one vertex of $\tau$. The join condition $\cc{G[U]}\ge k+2$ is \texttt{IsKJoin G k U}, which is literally the statement that the complement of the induced graph $G[U]$ has at least $k+2$ connected components, counted by Mathlib's \texttt{ConnectedComponent}. For the induced quantities of Section~\ref{sec:join} the formalization uses \texttt{topOn G W d}, whose index counts the vertices of a face: $\texttt{topOn G W 0}=\abs W$ is the augmented value $\lambda_{-1}(G[W])$, and $\texttt{topOn G W (j+1)}=\lambda_j(G[W])$.
+
+The formal Main Theorem \texttt{HodgeAllK.main\_theorem} assumes $\lambda_{k-1}(G)>0$ as a hypothesis and states the equivalence of $\lambda_k=\lambda_{k-1}$ with the existence of $U$ with $\abs U=\lambda_{k-1}$ and \texttt{IsKJoin G k U}. The audit lemma \texttt{HodgeAudit.main\_theorem\_unconditional} removes this hypothesis: for every $G$ and every $k\ge1$ it proves the equivalence in exactly the form of Theorem~\ref{thm:main}, with $\lambda_k=\lambda_{k-1}\wedge\lambda_{k-1}>0$ on the left.
+
+\subsection{Declaration map}
+Table~\ref{tab:lean} lists the principal declarations. The complete list is the file \texttt{CheckAxioms.lean}, which requests the axioms of all $410$ declarations of the two libraries. A second file, \texttt{CheckAuditAxioms.lean}, does the same for the $47$ named declarations of the audit module.
+
+\begin{table}[htbp]
+\centering
+\caption{Principal Lean declarations. Names in the first block are in namespace \texttt{HodgeAllK}; names in the second block are in namespace \texttt{HodgeAudit}.}
+\label{tab:lean}
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.36\linewidth}>{\raggedright\arraybackslash}p{0.58\linewidth}@{}}
+\toprule
+Lean declaration & Content \\
+\midrule
+\texttt{main\_theorem} & Theorem~\ref{thm:main}, under the hypothesis $\lambda_{k-1}(G)>0$; sufficiency is \texttt{join\_sufficiency}, necessity is \texttt{necessity\_by\_induction} \\
+\texttt{support\_form} & Theorem~\ref{thm:support}: $\abs{U(\tau)}=\lambda_{k-1}$ and $\cc{G[U(\tau)]}\ge k+2$ for every equality witness $x$ and every $\tau$ with $x_\tau\ne0$ \\
+\texttt{support\_card} & Proposition~\ref{prop:count}: $\abs{U(\tau)}=\lambda_{k-1}$ on the support of every equality witness \\
+\texttt{integrality} & Corollary~\ref{cor:integral}, first part: $\lambda_{k-1}$ is a positive integer \\
+\texttt{u\_restriction} & Lemma~\ref{lem:urestr}: the restriction of an equality witness to the faces seen by a fixed vertex is again an equality witness \\
+\texttt{no\_near\_miss} & Lemma~\ref{lem:nnm} \\
+\texttt{j\_constancy} & Corollary~\ref{cor:jconst}: every nonzero contraction of an elementary witness is $J$-constant \\
+\texttt{lemma\_A} & Lemma~\ref{lem:conelemma}: $\abs I+\lambda_{k-2}(G[N(I)])\le\lambda_{k-1}(G)$ \\
+\texttt{gll} & Proposition~\ref{prop:gll} \\
+\texttt{join\_bound} & if $G[U]$ is a join of $d+1$ nonempty graphs, then $\lambda_{d-1}(G[U])\ge\abs U$ (augmented for $d=0$); used for Proposition~\ref{prop:suff} \\
+\texttt{lambda\_step} & Corollary~\ref{cor:mono} for clique complexes: $\lambda_{j+1}(G)\le\lambda_j(G)$ \\
+\texttt{simplex\_instance} & for every $k\ge1$ and $G=K_{k+2}$: $\lambda_{k-1}=\lambda_k=k+2$, the boundary of the full simplex is an explicit equality witness, and the conclusions of \texttt{main\_theorem} and \texttt{support\_form} hold \\
+\midrule
+\texttt{main\_theorem\_unconditional} & Theorem~\ref{thm:main} in its exact form, for every $G$ and $k\ge1$ \\
+\texttt{triIso\_equality}, \texttt{triIso\_join\_of\_equality}, \texttt{triIso\_support}, \texttt{triIso\_ne\_top} & the non-complete graph $K_3\sqcup K_1$ at $k=1$: $\lambda_0=\lambda_1=3$, both directions of \texttt{main\_theorem}, \texttt{support\_form} with $U(\tau)=\{0,1,2\}$ \\
+\texttt{path3\_strict}, \texttt{path3\_no\_join} & the path $P_3$ at $k=1$: $\lambda_1<\lambda_0$, hence no join of the required size \\
+\texttt{paw\_isKJoin\_wrong\_size}, \texttt{paw\_lambda0}, \texttt{paw\_lambda1}, \texttt{paw\_no\_join} & the paw (Example~\ref{ex:paw}): a join of three graphs on three vertices exists, but $\lambda_0=4>3=\lambda_1$, so the size condition in Theorem~\ref{thm:main} cannot be dropped \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The second part of Corollary~\ref{cor:integral}, $\lambda_{k-1}\ge k+2$, follows from \texttt{main\_theorem} and the audit lemma \texttt{HodgeAudit.card\_ge\_of\_isKJoin}; it is not stated as a single declaration. Corollary~\ref{cor:k1}, Remark~\ref{rem:components} and the computations of Section~\ref{sec:computation} are not formalized.
+
+\subsection{Checks}
+All checks were run on arm64 macOS with Lean~4.36.0 (Lake~5.0.0) and Mathlib~v4.36.0, as pinned in the package manifest.
+\begin{itemize}[leftmargin=1.6em]
+\item \texttt{lake --wfail build} builds both libraries, the audit module and the two axiom files. It exits with code $0$ and reports no warnings; with \texttt{--wfail} any warning would fail the build.
+\item The sources contain no \texttt{sorry}, no \texttt{admit}, no \texttt{native\_decide} and no new axioms. Finite combinatorial facts in the audit module are proved by kernel \texttt{decide}.
+\item \texttt{\#print axioms} on all $410+47=457$ declarations reports no axioms other than the three standard axioms \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound} of Lean and Mathlib. For $406$ of the $410$ library declarations and $41$ of the $47$ audit declarations it reports all three. The remaining ones depend on a subset. In particular neither \texttt{sorryAx} nor \texttt{Lean.ofReduceBool} occurs.
+\item The kernel replay tool \texttt{leanchecker} was run sequentially on each module: the $11$ modules of \texttt{HodgeMonotonicity}, the $14$ modules of \texttt{HodgeAllK}, and the audit module. It was also run in \texttt{--fresh} mode on the root module \texttt{HodgeAllK}, and on both axiom files. All $29$ runs exit with code $0$.
+\end{itemize}
+The formal statements were audited separately for fidelity to the text, for vacuity and for hidden assumptions; see the disclosure below.
+
+\subsection*{AI disclosure}
+This paper was prepared with substantial assistance from AI systems (large language models). They were used:
+\begin{itemize}[leftmargin=1.6em]
+\item to develop the proofs;
+\item to write the exact-arithmetic verification programs;
+\item to write the Lean formalization of Section~\ref{sec:lean};
+\item to carry out the independent adversarial audits of the proofs and of the Lean formalization, performed by an AI system from a different provider that shared no code with the verification programs and the formalization;
+\item to draft and revise the exposition.
+\end{itemize}
+The arguments have not been refereed. The formal checks of Section~\ref{sec:lean} rest on the Lean kernel and not on the AI systems that wrote the formalization; the fidelity of the formal statements to the statements of this paper was audited separately.
+
+\begin{thebibliography}{99}
+
+\bibitem{AM1985}
+W.~N. Anderson, Jr. and T.~D. Morley,
+\emph{Eigenvalues of the Laplacian of a graph},
+Linear and Multilinear Algebra \textbf{18} (1985), no.~2, 141--145.
+
+\bibitem{BK2026}
+P.~Bartmann and M.~Keller,
+\emph{Eigenvalue growth of the discrete Hodge Laplacian across dimensions},
+\texttt{arXiv:2608.11170v2} [math.CO], 21~August 2026 (v1: 11~August 2026).
+
+\bibitem{COW2026}
+Z.~Chen, S.~O, and J.~Wang,
+\emph{Extremal eigenvalues of combinatorial Hodge Laplacians},
+\texttt{arXiv:2606.19742v2} [math.CO], 5~August 2026 (v1: 18~June 2026).
+
+\bibitem{DR2002}
+A.~M. Duval and V.~Reiner,
+\emph{Shifted simplicial complexes are Laplacian integral},
+Trans. Amer. Math. Soc. \textbf{354} (2002), no.~11, 4313--4344.
+
+\bibitem{E1944}
+B.~Eckmann,
+\emph{Harmonische Funktionen und Randwertaufgaben in einem Komplex},
+Comment. Math. Helv. \textbf{17} (1944), 240--255.
+
+\bibitem{F1973}
+M.~Fiedler,
+\emph{Algebraic connectivity of graphs},
+Czechoslovak Math. J. \textbf{23(98)} (1973), 298--305.
+
+\bibitem{HJ2013}
+D.~Horak and J.~Jost,
+\emph{Spectra of combinatorial Laplace operators on simplicial complexes},
+Adv. Math. \textbf{244} (2013), 303--336.
+
+\bibitem{LLW2026}
+S.~Li, L.~Lu, and J.~F. Wang,
+\emph{A graph discretization of vector Laplacian},
+Discrete Appl. Math. \textbf{379} (2026), 446--460.
+
+\bibitem{LSSWW2026a}
+L.~Lu, Y.~Shi, Z.~Stani\'c, J.~Wang, and Y.~Wang,
+\emph{Helmholzian spectra of graphs: basic properties},
+\texttt{arXiv:2605.03478v1} [math.CO], 5~May 2026.
+
+\bibitem{LSSWW2026b}
+L.~Lu, Y.~Shi, Z.~Stani\'c, J.~Wang, and Y.~Wang,
+\emph{Helmholzian spectra of graphs: novel properties},
+\texttt{arXiv:2605.13733v1} [math.CO], 13~May 2026.
+
+\bibitem{ZF2026}
+H.-Z. Zhang and Y.-Z. Fan,
+\emph{Upper bounds for the largest Laplacian eigenvalue of simplicial complexes},
+\texttt{arXiv:2606.21233v1} [math.CO], 19~June 2026.
+
+\end{thebibliography}
+
+\end{document}
